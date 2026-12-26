@@ -1,0 +1,31 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: flutter create --platforms=android --project-name meet_app .
+      - run: |
+          P=""
+          for n in INTERNET CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS ACCESS_NETWORK_STATE CHANGE_NETWORK_STATE; do
+            P="$P<uses-permission android:name=\"android.permission.$n\"/>"
+          done
+          sed -i "s#<application#$P\n    <application#" android/app/src/main/AndroidManifest.xml
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with: {name: android-apk, path: build/app/outputs/flutter-apk/app-release.apk}
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: flutter create --platforms=windows --project-name meet_app .
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with: {name: windows-app, path: build/windows/x64/runner/Release}
